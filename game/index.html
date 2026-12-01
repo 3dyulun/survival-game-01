@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castaway Isle — a survival game</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c1220; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", Verdana, sans-serif; color: #f2ede0; }
+  #wrap { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #1d6f8e; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---- HUD ---- */
+  .bar { position: absolute; left: 1.5%; right: 1.5%; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+  #topbar { top: 10px; }
+  .meter { flex: 1; max-width: 260px; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); border-radius: 10px; height: 22px; overflow: hidden; position: relative; }
+  .meter .fill { height: 100%; transition: width 0.2s; }
+  #health-fill { background: linear-gradient(#ff6b6b, #d63030); width: 100%; }
+  #hunger-fill { background: linear-gradient(#ffb347, #e67e22); width: 100%; }
+  .meter span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+  #clock { background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); border-radius: 10px; padding: 3px 14px; font-weight: bold; font-size: 15px; white-space: nowrap; }
+  .icon-btn { pointer-events: auto; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); color: #fff; border-radius: 10px; width: 34px; height: 30px; font-size: 16px; cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,0.25); }
+
+  #log { position: absolute; left: 1.5%; right: 1.5%; bottom: 108px; text-align: center; font-size: 14px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; }
+
+  #inv { position: absolute; left: 1.5%; bottom: 12px; display: flex; gap: 6px; pointer-events: none; }
+  .slot { width: 62px; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.6); border-radius: 8px; text-align: center; padding: 3px 0 2px; }
+  .slot .ico { font-size: 19px; line-height: 1.1; }
+  .slot .name { font-size: 9px; color: #d8d2c0; }
+  .slot .count { font-size: 15px; font-weight: bold; }
+
+  #craft { position: absolute; right: 1.5%; bottom: 12px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+  .craft-row { display: flex; gap: 5px; }
+  button.craft { pointer-events: auto; background: rgba(20,30,20,0.72); border: 2px solid rgba(255,255,255,0.45); color: #cfc8b4; border-radius: 8px; padding: 5px 9px; font-size: 12.5px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  button.craft:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  button.craft.affordable { border-color: #ffd23e; color: #ffe9a8; background: rgba(60,50,10,0.8); }
+  button.craft.flash { animation: flash 0.4s ease-in-out 3; }
+  @keyframes flash { 50% { background: #ffd23e; color: #222; } }
+
+  /* ---- overlays ---- */
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(6, 12, 26, 0.72); z-index: 5; padding: 20px; }
+  .overlay.hidden { display: none; }
+  .overlay h1 { margin: 0 0 6px; font-size: 52px; letter-spacing: 2px; color: #ffd23e; text-shadow: 0 3px 0 #7a4a00, 0 6px 18px #000; }
+  .overlay h2 { margin: 0 0 14px; font-size: 19px; font-weight: normal; color: #e8e2cf; }
+  .overlay p { margin: 6px 0; font-size: 15px; line-height: 1.55; max-width: 640px; }
+  .overlay .keys { font-size: 13.5px; color: #cfc8b4; background: rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 18px; margin: 10px 0; line-height: 1.9; }
+  .big-btn { pointer-events: auto; margin-top: 14px; background: #ffd23e; color: #3a2a00; border: none; border-radius: 12px; padding: 13px 38px; font-size: 20px; font-weight: bold; cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 #a87b00; }
+  .big-btn:hover { background: #ffe27a; }
+  .big-btn:active { transform: translateY(3px); box-shadow: none; }
+  #over-stats { font-size: 17px; }
+  #help { background: rgba(6, 12, 26, 0.88); z-index: 6; }
+  #help .keys { text-align: left; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" tabindex="0" aria-label="Castaway Isle: survive on a small island — gather, build, and keep the wolves at bay"></canvas>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <div id="topbar" class="bar">
+    <div class="meter" title="Health"><div id="health-fill" class="fill"></div><span>❤️ <span id="health-text">100</span></span></div>
+    <div class="meter" title="Hunger"><div id="hunger-fill" class="fill"></div><span>🍖 <span id="hunger-text">100</span></span></div>
+    <div id="clock">Day 1 — 12:00</div>
+    <button id="mute-btn" class="icon-btn" title="Mute (M)">🔊</button>
+    <button id="help-btn" class="icon-btn" title="How to play">?</button>
+  </div>
+
+  <div id="log"></div>
+
+  <div id="inv">
+    <div class="slot" id="inv-wood"><div class="ico">🪵</div><div class="name">WOOD</div><div class="count">0</div></div>
+    <div class="slot" id="inv-stone"><div class="ico">🪨</div><div class="name">STONE</div><div class="count">0</div></div>
+    <div class="slot" id="inv-berry"><div class="ico">🫐</div><div class="name">BERRY</div><div class="count">0</div></div>
+    <div class="slot" id="inv-fiber"><div class="ico">🌾</div><div class="name">FIBER</div><div class="count">0</div></div>
+    <div class="slot" id="inv-meat"><div class="ico">🍖</div><div class="name">MEAT</div><div class="count">0</div></div>
+    <div class="slot" id="inv-cookedBerry"><div class="ico">🍒</div><div class="name">ROASTED</div><div class="count">0</div></div>
+    <div class="slot" id="inv-cookedMeat"><div class="ico">🍗</div><div class="name">COOKED</div><div class="count">0</div></div>
+  </div>
+
+  <div id="craft">
+    <div class="craft-row">
+      <button class="craft" id="craft-campfire" title="Campfire: light, warmth, cooks food">🔥 Campfire · 5🪵 3🪨 [1]</button>
+      <button class="craft" id="craft-torch" title="Torch: carry light, wolves keep back">🔦 Torch · 2🪵 1🌾 [2]</button>
+      <button class="craft" id="craft-shelter" title="Lean-to shelter: sleep here to heal">⛺ Shelter · 8🪵 4🌾 [3]</button>
+    </div>
+    <div class="craft-row">
+      <button class="craft" id="eat-berry" title="Eat raw berries">🫐 Eat berry [4]</button>
+      <button class="craft" id="eat-cooked" title="Eat cooked meat">🍗 Eat cooked [6]</button>
+      <button class="craft" id="cook-btn" title="Cook raw food at a lit campfire">🍳 Cook [C]</button>
+      <button class="craft" id="sleep-btn" title="Sleep in your shelter until dawn">😴 Sleep [R]</button>
+    </div>
+  </div>
+
+  <div id="title" class="overlay">
+    <h1>🏝️ CASTAWAY ISLE</h1>
+    <h2>Washed up with nothing. Survive the island — and the night.</h2>
+    <p>Gather wood, stone, berries and fiber. Build a campfire before dark,
+    cook what you catch, and keep the wolves out of the firelight.</p>
+    <div class="keys">
+      <b>WASD / arrows</b> — walk &nbsp;·&nbsp; <b>E</b> or <b>click a tree / rock / bush</b> — gather<br>
+      <b>Click elsewhere</b> — swing your tool &nbsp;·&nbsp; <b>1 / 2 / 3</b> — build campfire / torch / shelter<br>
+      <b>4 / 5 / 6</b> — eat &nbsp;·&nbsp; <b>C</b> — cook at the fire &nbsp;·&nbsp; <b>F</b> — feed the fire &nbsp;·&nbsp; <b>R</b> — sleep
+    </div>
+    <button id="start-btn" class="big-btn">▶ &nbsp;Start surviving</button>
+    <p style="font-size:12.5px;color:#b9b2a0">Desktop keyboard + mouse · plays offline from its own files · sound on for the full mood 🔊</p>
+  </div>
+
+  <div id="gameover" class="overlay hidden">
+    <h1>🌙 THE ISLE CLAIMS YOU</h1>
+    <h2 id="over-stats"></h2>
+    <p>The wolves will remember you. The island forgets everyone.</p>
+    <button id="restart-btn" class="big-btn">↻ &nbsp;Wash up again</button>
+  </div>
+
+  <div id="help" class="overlay hidden">
+    <h1 style="font-size:34px">HOW TO SURVIVE</h1>
+    <div class="keys">
+      🌴 <b>Gather:</b> walk to a palm, rock, berry bush or fiber grass and hold <b>E</b> or click it.<br>
+      🔥 <b>Build:</b> campfire (5 wood, 3 stone) gives light and cooks food; torch (2 wood, 1 fiber) is light you carry; shelter (8 wood, 4 fiber) lets you sleep and heal.<br>
+      🍖 <b>Eat:</b> hunger drains all day. Berries help; cooked meat at a campfire helps most. Starving hurts.<br>
+      🐺 <b>Wolves:</b> they come at night. Firelight and torchlight hold them back; your tool drives them off. A fallen wolf leaves meat.<br>
+      🌙 <b>Night:</b> feed the fire with wood (F) so it does not die. Sleep (R) in your shelter to skip to dawn.<br>
+      ⌨️ <b>Keys:</b> WASD/arrows move · E gather · click swing · 1/2/3 build · 4/5/6 eat · C cook · F feed fire · R sleep · M mute.
+    </div>
+    <button class="big-btn" onclick="document.getElementById('help').classList.add('hidden')">Close</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
