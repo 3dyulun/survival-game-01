@@ -48,7 +48,7 @@ export function craft(player, world, name) {
     player.torchFuel = TORCH_FUEL_SECONDS;
     return 'Torch lit — wolves will keep their distance';
   }
-  const spot = findBuildSpot(player, world, name);
+  const spot = buildSpotFor(player, name);
   if (name === 'campfire') {
     world.structures.push({ kind: 'campfire', x: spot.x, y: spot.y, fuel: FIRE_FUEL_SECONDS, born: world.time });
     return 'Campfire built — light, warmth, and a place to cook';
@@ -58,7 +58,7 @@ export function craft(player, world, name) {
 }
 
 /** A free patch of ground just in front of the player to build on. */
-function findBuildSpot(player, world, name) {
+export function buildSpotFor(player, name) {
   const ahead = player.facing >= 0 ? 1 : -1;
   const reach = name === 'shelter' ? 70 : 56;
   return { x: clamp(player.x + ahead * reach, 60, 1760 - 60), y: player.y };

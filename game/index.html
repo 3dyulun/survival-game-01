@@ -14,28 +14,28 @@
   /* ---- HUD ---- */
   .bar { position: absolute; left: 1.5%; right: 1.5%; display: flex; align-items: center; gap: 12px; pointer-events: none; }
   #topbar { top: 10px; }
-  .meter { flex: 1; max-width: 260px; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); border-radius: 10px; height: 22px; overflow: hidden; position: relative; }
+  .meter { flex: 1; max-width: 260px; background: rgba(20,14,6,0.68); border: 2px solid rgba(255,210,62,0.85); border-radius: 10px; height: 22px; overflow: hidden; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.45), inset 0 1px 3px rgba(0,0,0,0.6); }
   .meter .fill { height: 100%; transition: width 0.2s; }
-  #health-fill { background: linear-gradient(#ff6b6b, #d63030); width: 100%; }
-  #hunger-fill { background: linear-gradient(#ffb347, #e67e22); width: 100%; }
+  #health-fill { background: linear-gradient(#ff7a6b, #d63030 60%, #a81e1e); width: 100%; }
+  #hunger-fill { background: linear-gradient(#ffcf5e, #e67e22 60%, #b85c14); width: 100%; }
   .meter span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #000; }
-  #clock { background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); border-radius: 10px; padding: 3px 14px; font-weight: bold; font-size: 15px; white-space: nowrap; }
-  .icon-btn { pointer-events: auto; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.75); color: #fff; border-radius: 10px; width: 34px; height: 30px; font-size: 16px; cursor: pointer; }
+  #clock { background: rgba(20,14,6,0.68); border: 2px solid rgba(255,210,62,0.85); border-radius: 10px; padding: 3px 14px; font-weight: bold; font-size: 15px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.45); letter-spacing: 0.5px; }
+  .icon-btn { pointer-events: auto; background: rgba(20,14,6,0.68); border: 2px solid rgba(255,210,62,0.85); color: #fff; border-radius: 10px; width: 34px; height: 30px; font-size: 16px; cursor: pointer; }
   .icon-btn:hover { background: rgba(255,255,255,0.25); }
 
   #log { position: absolute; left: 1.5%; right: 1.5%; bottom: 108px; text-align: center; font-size: 14px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; }
 
   #inv { position: absolute; left: 1.5%; bottom: 12px; display: flex; gap: 6px; pointer-events: none; }
-  .slot { width: 62px; background: rgba(0,0,0,0.55); border: 2px solid rgba(255,255,255,0.6); border-radius: 8px; text-align: center; padding: 3px 0 2px; }
+  .slot { width: 62px; background: rgba(30,22,10,0.68); border: 2px solid rgba(255,210,62,0.55); border-radius: 8px; text-align: center; padding: 3px 0 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
   .slot .ico { font-size: 19px; line-height: 1.1; }
-  .slot .name { font-size: 9px; color: #d8d2c0; }
+  .slot .name { font-size: 9px; color: #e8d9a8; letter-spacing: 0.5px; }
   .slot .count { font-size: 15px; font-weight: bold; }
 
   #craft { position: absolute; right: 1.5%; bottom: 12px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
   .craft-row { display: flex; gap: 5px; }
-  button.craft { pointer-events: auto; background: rgba(20,30,20,0.72); border: 2px solid rgba(255,255,255,0.45); color: #cfc8b4; border-radius: 8px; padding: 5px 9px; font-size: 12.5px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  button.craft { pointer-events: auto; background: rgba(40,28,12,0.78); border: 2px solid rgba(255,210,62,0.4); color: #e8dcc0; border-radius: 8px; padding: 5px 9px; font-size: 12.5px; font-weight: bold; cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
   button.craft:hover { background: rgba(255,255,255,0.2); color: #fff; }
-  button.craft.affordable { border-color: #ffd23e; color: #ffe9a8; background: rgba(60,50,10,0.8); }
+  button.craft.affordable { border-color: #ffd23e; color: #ffe9a8; background: rgba(60,50,10,0.85); box-shadow: 0 0 10px rgba(255,210,62,0.35); }
   button.craft.flash { animation: flash 0.4s ease-in-out 3; }
   @keyframes flash { 50% { background: #ffd23e; color: #222; } }
 

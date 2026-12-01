@@ -6,7 +6,7 @@ import {
 } from './config.js';
 import { makeRng } from './random.js';
 import {
-  buildWorld, clockText, nearestLitFire, stepTime,
+  buildWorld, clockText, isDay, nearestLitFire, stepTime,
 } from './world.js';
 import {
   eatFood, gatherTick, hurtPlayer, makePlayer, movePlayer,
@@ -17,8 +17,9 @@ import {
 } from './creatures.js';
 import {
   canCraft, cookAtFire, craft, fuelTick, missingFor, refuelFire,
-  sleepInShelter, torchLit,
+  sleepInShelter, torchLit, buildSpotFor,
 } from './craft.js';
+import { makeParticles, burst, burstText, stepParticles } from './particles.js';
 import { drawGame, cameraFor } from './render.js';
 import { bindInput } from './input.js';
 import { ensureAudio, setFireCrackle, setMuted, isMuted, sfx } from './audio.js';
@@ -45,6 +46,8 @@ const game = {
   pointerGather: null,
   craftFlash: null, // recipe name to highlight in the HUD
   shotStaged: false,
+  particles: makeParticles(),
+  dustTimer: 0,
 };
 game.player = makePlayer(game.world.cx, game.world.cy + 40);
 
@@ -92,6 +95,8 @@ function restart() {
   game.rng = makeRng(freshSeed);
   game.player = makePlayer(game.world.cx, game.world.cy + 40);
   game.wolves = [];
+  game.particles = makeParticles();
+  game.dustTimer = 0;
   game.log = [];
   game.stats = { gathered: 0, crafted: 0, wolvesDefeated: 0, cooked: 0 };
   game.state = 'playing';
@@ -121,6 +126,11 @@ function doCraft(name) {
     game.stats.crafted += 1;
     game.craftFlash = name;
     setTimeout(() => { game.craftFlash = null; }, 1200);
+    const spot = name === 'torch'
+      ? { x: game.player.x, y: game.player.y - 20 }
+      : buildSpotFor(game.player, name);
+    burst(game.particles, spot.x, spot.y - 10, 'craft', 16);
+    burstText(game.particles, spot.x, spot.y - 38, name === 'torch' ? 'TORCH LIT' : `${name.toUpperCase()} BUILT`);
     log(msg);
     sfx.craft();
   } else {
@@ -191,6 +201,7 @@ function doSwing(wx, wy) {
   for (const wolf of hit) {
     const died = hurtWolf(wolf, 25);
     sfx.wolfHit();
+    burst(game.particles, wolf.x, wolf.y - 8, 'hit', 8);
     const dx = wolf.x - game.player.x;
     const dy = wolf.y - game.player.y;
     const d = Math.hypot(dx, dy) || 1;
@@ -200,6 +211,8 @@ function doSwing(wx, wy) {
       game.stats.wolvesDefeated += 1;
       game.player.inv.meat += 2;
       game.player.inv.fiber += 1;
+      burst(game.particles, wolf.x, wolf.y - 10, 'hit', 16);
+      burstText(game.particles, wolf.x, wolf.y - 34, '+2 MEAT');
       log('Wolf driven off — +2 meat, +1 fiber');
       sfx.wolfDie();
     }
@@ -267,7 +280,7 @@ function updateHud() {
   hud.healthText.textContent = `${Math.ceil(p.health)}`;
   hud.hungerFill.style.width = `${p.hunger}%`;
   hud.hungerText.textContent = `${Math.ceil(p.hunger)}`;
-  hud.clock.textContent = clockText(game.world);
+  hud.clock.textContent = `${isDay(game.world) ? '☀️' : '🌙'} ${clockText(game.world)}`;
   for (const [item, el] of Object.entries(hud.inv)) {
     el.querySelector('.count').textContent = p.inv[item];
   }
@@ -294,9 +307,11 @@ function frame(now) {
 
     // Gathering: hold E, or hold the pointer on a node.
     if (input.gatherHeld || game.pointerGather) {
-      gatherTick(game.player, game.world, dt, () => {
+      gatherTick(game.player, game.world, dt, (give, node) => {
         game.stats.gathered += 1;
         sfx.gatherDone();
+        burst(game.particles, node.x, node.y - 10, give, 10);
+        burstText(game.particles, node.x, node.y - 36, `+1 ${give.toUpperCase()}`);
       });
     } else {
       game.player.gathering = null;
@@ -333,6 +348,16 @@ function frame(now) {
     fuelTick(game.player, game.world, dt);
     playerTick(game.player, dt);
     if (game.player.dead && game.state === 'playing') gameOver();
+
+    // Walking kicks up a little dust.
+    if (game.player.moving) {
+      game.dustTimer += dt;
+      if (game.dustTimer > 0.24) {
+        game.dustTimer = 0;
+        burst(game.particles, game.player.x, game.player.y + 8, 'dust', 1);
+      }
+    }
+    stepParticles(game.particles, dt);
 
     // Fire crackle when a lit fire is close.
     const fire = nearestLitFire(game.world, game.player.x, game.player.y);

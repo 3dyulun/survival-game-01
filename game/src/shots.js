@@ -39,12 +39,12 @@ export function stageShot(name, game) {
     player.health = 78;
     player.hunger = 55;
     player.torchFuel = 60;
-    player.facing = 1;
+    player.facing = -1;
     world.structures.push({ kind: 'campfire', x: player.x + 130, y: player.y - 40, fuel: 150, born: world.time });
     const spots = [
-      { x: player.x - 280, y: player.y - 120 },
-      { x: player.x + 300, y: player.y + 90 },
-      { x: player.x - 180, y: player.y + 190 },
+      { x: player.x - 210, y: player.y - 90 },
+      { x: player.x + 230, y: player.y + 70 },
+      { x: player.x - 150, y: player.y + 150 },
     ];
     for (const s of spots) game.wolves.push(makeWolf(s.x, s.y));
     setLog(game, ['Night falls — 3 wolves stalk the dark!', 'Stay near the fire — wolves fear the light']);
@@ -68,7 +68,8 @@ export function stageShot(name, game) {
     setLog(game, ['Shelter built — sleep here to heal', 'Cooked meat ready at the campfire']);
     return;
   }
-  // day-gather: midday, the player mid-pull on a palm tree.
+  // day-gather: midday, the player mid-pull on a palm tree, a lit
+  // campfire already burning in the clearing behind them.
   world.time = 0.45 * DAY_LENGTH;
   const tree = nearestNodeOf(game, 'tree');
   if (tree) {
@@ -78,6 +79,7 @@ export function stageShot(name, game) {
     game.pointerGather = tree;
     player.gathering = { node: tree, t: 0.45 };
   }
+  world.structures.push({ kind: 'campfire', x: player.x + 300, y: player.y - 110, fuel: 180, born: world.time });
   player.inv.wood = 3;
   player.inv.berry = 2;
   setLog(game, ['Gathering wood…', 'Hold E or click a tree, rock, bush or grass']);
